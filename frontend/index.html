@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DropShield - AI Dropout Prevention System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Toast notification container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- ==================== ROLE SELECTION PAGE ==================== -->
+    <div class="role-selection-container" id="roleSelectionPage">
+        <div class="role-selection-box">
+            <div class="role-header">
+                <div class="logo">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <h2>DropShield</h2>
+                <p>Select your role to continue</p>
+            </div>
+            <div class="role-grid">
+                <div class="role-option student" onclick="selectRole('student')">
+                    <i class="fas fa-user-graduate"></i>
+                    <h3>Student</h3>
+                    <p>Track your academic journey</p>
+                </div>
+                <div class="role-option mentor" onclick="selectRole('mentor')">
+                    <i class="fas fa-chalkboard-user"></i>
+                    <h3>Mentor</h3>
+                    <p>Monitor student progress</p>
+                </div>
+                <div class="role-option admin" onclick="selectRole('admin')">
+                    <i class="fas fa-user-shield"></i>
+                    <h3>Admin</h3>
+                    <p>Manage the platform</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LOGIN PAGE ==================== -->
+    <div class="login-container" id="loginPage">
+        <div class="login-box">
+            <div class="login-header">
+                <div class="logo">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <h2>Sign In</h2>
+                <p>Enter your credentials to continue</p>
+            </div>
+
+            <div style="text-align: center;">
+                <span class="role-indicator" id="roleIndicator">
+                    <i class="fas fa-user"></i>
+                    <span id="roleText">Select Role</span>
+                </span>
+            </div>
+
+            <div id="loginError" class="error-message hidden"></div>
+            <div id="loginSuccess" class="success-message hidden"></div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                        <button type="button" class="toggle-password-btn" onclick="togglePassword('loginPassword')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <span>Sign In</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <button type="button" class="link-btn" onclick="goToForgotPassword()">
+                    <i class="fas fa-key"></i> Forgot Password?
+                </button>
+                <span class="divider">•</span>
+                <button type="button" class="link-btn" id="studentSignupLink" style="display:none;" onclick="openStudentSignup()">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </div>
+
+            <button type="button" class="btn btn-secondary" onclick="goBackToRoleSelection()">
+                <i class="fas fa-arrow-left"></i>
+                <span>Change Role</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== STUDENT SIGNUP PAGE ==================== -->
+    <div class="login-container" id="studentSignupPage">
+        <div class="login-box">
+            <div class="login-header">
+                <div class="logo">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h2>Student Sign Up</h2>
+                <p>Create your student account</p>
+            </div>
+
+            <div id="signupError" class="error-message hidden"></div>
+            <div id="signupSuccess" class="success-message hidden"></div>
+
+            <form id="studentSignupForm" onsubmit="handleStudentSignup(event)">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="signupName" placeholder="Enter your full name" required>
+                    <span class="error-text" id="nameError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                    <span class="error-text" id="emailError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="signupPassword" placeholder="Create a password" required>
+                        <button type="button" class="toggle-password-btn" onclick="togglePassword('signupPassword')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span class="error-text" id="passwordError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="signupConfirmPassword" placeholder="Confirm your password" required>
+                        <button type="button" class="toggle-password-btn" onclick="togglePassword('signupConfirmPassword')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span class="error-text" id="confirmPasswordError"></span>
+                </div>
+
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <p>Your signup request will be sent to admin for approval. You'll be notified once approved.</p>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <span>Submit Request</span>
+                    <i class="fas fa-check"></i>
+                </button>
+            </form>
+
+            <button type="button" class="btn btn-secondary" onclick="goToStudentLogin()">
+                <i class="fas fa-arrow-left"></i>
+                <span>Back to Login</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== FORGOT PASSWORD PAGE ==================== -->
+    <div class="login-container" id="forgotPasswordPage">
+        <div class="login-box">
+            <div class="login-header">
+                <div class="logo">
+                    <i class="fas fa-key"></i>
+                </div>
+                <h2>Forgot Password</h2>
+                <p>Reset your password</p>
+            </div>
+
+            <div id="forgotError" class="error-message hidden"></div>
+            <div id="forgotSuccess" class="success-message hidden"></div>
+
+            <form id="forgotPasswordForm" onsubmit="handleForgotPassword(event)">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="forgotEmail" placeholder="Enter your registered email" required>
+                    <span class="error-text" id="forgotEmailError"></span>
+                </div>
+
+                <div class="info-box">
+                    <i class="fas fa-envelope"></i>
+                    <p>We'll send a password reset link to your email address.</p>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <span>Send Reset Link</span>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+
+            <button type="button" class="btn btn-secondary" onclick="goToStudentLogin()">
+                <i class="fas fa-arrow-left"></i>
+                <span>Back to Login</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== RESET PASSWORD PAGE ==================== -->
+    <div class="login-container" id="resetPasswordPage">
+        <div class="login-box">
+            <div class="login-header">
+                <div class="logo">
+                    <i class="fas fa-key"></i>
+                </div>
+                <h2>Reset Password</h2>
+                <p>Enter your new password</p>
+            </div>
+
+            <div id="resetError" class="error-message hidden"></div>
+            <div id="resetSuccess" class="success-message hidden"></div>
+
+            <form id="resetPasswordForm" onsubmit="handleResetPassword(event)">
+                <div class="form-group">
+                    <label>Verification Code</label>
+                    <input type="text" id="resetCode" placeholder="Enter the code from your email" disabled value="" required>
+                    <small class="code-display" id="codeDisplay"></small>
+                </div>
+
+                <div class="form-group">
+                    <label>New Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="newPassword" placeholder="Enter new password" required>
+                        <button type="button" class="toggle-password-btn" onclick="togglePassword('newPassword')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span class="error-text" id="newPasswordError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm New Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="confirmNewPassword" placeholder="Confirm new password" required>
+                        <button type="button" class="toggle-password-btn" onclick="togglePassword('confirmNewPassword')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span class="error-text" id="confirmNewPasswordError"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <span>Reset Password</span>
+                    <i class="fas fa-check"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+   <!-- ==================== STUDENT DASHBOARD ==================== -->
+<div class="page" id="studentDashboard">
+
+    <!-- ================= HEADER ================= -->
+    <div class="dashboard-header">
+        <div class="header-left">
+            <h1>Welcome, <span id="studentName">Student</span></h1>
+            <p id="studentDate">Loading...</p>
+        </div>
+
+        <div class="header-right">
+
+            <div class="user-avatar" id="studentAvatar"
+                 style="background: linear-gradient(135deg, var(--primary-color), var(--accent-purple));">
+                S
+            </div>
+
+            <!-- Gamification Mini-Status -->
+            <div id="gamificationStatus" class="gamification-status" style="margin-right:15px; text-align:right;">
+                <span id="studentLevel" style="font-weight:bold; color:var(--accent-purple);">Level 1</span><br/>
+                <span id="studentPoints" style="font-size:0.9em;">0 pts</span> | 
+                <span style="font-size:0.9em; color:#F59E0B;"><i class="fas fa-fire"></i> <span id="studentStreak">0</span></span>
+            </div>
+
+            <!-- Mental Health Button -->
+            <button class="btn btn-primary"
+                    onclick="loadMentalHealthQuestions()"
+                    style="width:auto; margin-right:10px;">
+                <i class="fas fa-brain"></i> Mental Query
+            </button>
+            <button class="btn btn-secondary"
+                    onclick="loadRorschachTest()"
+                    style="width:auto; margin-right:10px;">
+                <i class="fas fa-eye"></i> Inkblot Test
+            </button>
+            <button class="btn btn-secondary"
+        onclick="loadMentalHistory()"
+        style="width:auto; margin-right:10px;">
+    <i class="fas fa-history"></i> View History
+</button>
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+
+        </div>
+    </div>
+
+
+    <!-- ================= CONTENT ================= -->
+    <div class="dashboard-content">
+
+        <div class="dashboard-grid">
+
+            <!-- Assigned Mentor -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Assigned Mentor</h3>
+                    <div class="card-icon purple">
+                        <i class="fas fa-chalkboard-user"></i>
+                    </div>
+                </div>
+
+                <div class="mentor-info">
+                    <div class="mentor-details">
+                        <p class="mentor-name" id="mentorNameDisplay">--</p>
+                        <p class="mentor-designation" id="mentorDesignationDisplay"></p>
+                        <p class="mentor-email" id="mentorEmailDisplay"></p>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Academic Progress -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Academic Progress</h3>
+                    <div class="card-icon purple">
+                        <i class="fas fa-book-open"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value" id="studentGPA">--</div>
+                <div class="stat-label">Current GPA</div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill purple"
+                         id="gpaProgress"
+                         style="width:0%;">
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Attendance -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Attendance</h3>
+                    <div class="card-icon green">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value" id="studentAttendance">--</div>
+                <div class="stat-label">This Semester</div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill green"
+                         id="attendanceProgress"
+                         style="width:0%;">
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Academic Risk -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Academic Risk</h3>
+                    <div class="card-icon red">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value" id="studentRisk">--</div>
+                <div class="stat-label">AI Academic Prediction</div>
+            </div>
+
+
+            <!-- Final Risk -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Final Risk Level</h3>
+                    <div class="card-icon orange">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value" id="finalRisk">--</div>
+                <div class="stat-label">Academic + Mental Analysis</div>
+            </div>
+
+            <!-- Wellness Suggestions -->
+            <div class="card" style="grid-column: 1 / -1;">
+                <div class="card-header">
+                    <h3 class="card-title">Personalized Wellness Suggestions</h3>
+                    <div class="card-icon green">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                </div>
+                <ul id="wellnessSuggestionsList" style="padding-left:20px; margin-top:10px;">
+                    <li>Loading AI suggestions...</li>
+                </ul>
+            </div>
+
+        </div>
+
+
+        <!-- ================= AI ALERTS ================= -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">AI Alerts</h3>
+            </div>
+
+            <div id="alertContainer">
+
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <div class="alert-content">
+                        <h4>AI Monitoring Active</h4>
+                        <p>Your academic and mental health are being monitored in real-time.</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div class="card">
+
+        <div class="card-header">
+        <h3 class="card-title">Daily Student Update</h3>
+        </div>
+
+        <button class="btn btn-primary"
+        onclick="showPage('dailyUpdatePage')"
+        style="width:auto;margin-top:10px;">
+        <i class="fas fa-edit"></i> Update Today Data
+        </button>
+
+        </div>
+    </div>
+</div>
+
+    <!-- ==================== MENTOR DASHBOARD ==================== -->
+<div class="page" id="mentorDashboard">
+
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="header-left">
+            <h1>Mentor Dashboard</h1>
+            <p id="mentorDate">Loading...</p>
+        </div>
+
+        <div class="header-right">
+            <div class="user-avatar"
+                 style="background: linear-gradient(135deg, var(--accent-orange), #FCD34D);">
+                M
+            </div>
+
+            <button class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </div>
+
+
+    <div class="dashboard-content">
+
+        <!-- ====== STATS GRID ====== -->
+        <div class="dashboard-grid">
+
+            <!-- Total Students -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Total Students</h3>
+                    <div class="card-icon purple">
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value" id="mentorTotalStudents">--</div>
+                <div class="stat-label">Under your guidance</div>
+            </div>
+
+
+            <!-- Active Sessions -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Active Sessions</h3>
+                    <div class="card-icon green">
+                        <i class="fas fa-video"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value">--</div>
+                <div class="stat-label">This week</div>
+            </div>
+
+
+            <!-- High Risk Students -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">High Risk Students</h3>
+                    <div class="card-icon red">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+
+                <div class="stat-value" id="mentorHighRiskCount">0</div>
+                <div class="stat-label">Need immediate attention</div>
+            </div>
+
+        </div>
+
+
+        <!-- ====== AI ALERT SECTION ====== -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">AI Risk Alerts</h3>
+                <div class="card-icon red">
+                    <i class="fas fa-bell"></i>
+                </div>
+            </div>
+            <div id="mentorAlertsContainer">
+                <!-- Default Message -->
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <div class="alert-content">
+                        <h4>No Alerts Yet</h4>
+                        <p>AI will notify you when a student is classified as high risk.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- ====== BEHAVIORAL INSIGHTS SECTION ====== -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-header">
+                <h3 class="card-title">Latest Behavioral Insights</h3>
+                <div class="card-icon purple">
+                    <i class="fas fa-brain"></i>
+                </div>
+            </div>
+            <div id="mentorInsightsContainer" style="margin-top:10px;">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <div class="alert-content">
+                        <p>Loading AI-generated insights...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <!-- ====== STUDENT RISK TREND GRAPH ====== -->
+    <div class="card">
+        <div class="card-header">
+        <h3 class="card-title">Student Risk Trend</h3>
+
+        <select id="mentorStudentSelect"
+                onchange="loadSelectedStudentTrend()"
+                style="padding:6px 10px; border-radius:6px;">
+            <option value="">Select Student</option>
+        </select>
+
+        <div class="card-icon orange">
+            <i class="fas fa-chart-line"></i>
+        </div>
+    </div>
+
+    <canvas id="trendChart" height="100"></canvas>
+</div>
+</div>
+
+    <!-- ==================== ADMIN DASHBOARD ==================== -->
+    <div class="page" id="adminDashboard">
+        <div class="dashboard-header">
+            <div class="header-left">
+                <h1>Admin Dashboard</h1>
+                <p id="adminDate">Loading...</p>
+            </div>
+            <div class="header-right">
+                <div class="user-avatar" style="background: linear-gradient(135deg, var(--accent-green), #34D399);">A</div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Admin Tabs -->
+        <div class="admin-tabs">
+            <button class="tab-btn active" onclick="switchAdminTab('dashboard', this)">
+                <i class="fas fa-chart-bar"></i> Dashboard
+            </button>
+            <button class="tab-btn" onclick="switchAdminTab('signupRequests',this)">
+                <i class="fas fa-user-check"></i> Signup Requests
+            </button>
+            <button class="tab-btn" onclick="switchAdminTab('mentors',this)">
+                <i class="fas fa-chalkboard-user"></i> Mentor Management
+            </button>
+            <button class="tab-btn" onclick="switchAdminTab('students',this)">
+                <i class="fas fa-user-graduate"></i> Student Management
+            </button>
+        </div>
+
+        <div class="dashboard-content">
+
+            <!-- Dashboard Tab -->
+            <div id="dashboardTab" class="tab-content active">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Total Users</h3>
+                            <div class="card-icon purple">
+                                <i class="fas fa-users"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="totalUsers">0</div>
+                        <div class="stat-label">Active users</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Total Students</h3>
+                            <div class="card-icon green">
+                                <i class="fas fa-user-graduate"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="totalStudents">0</div>
+                        <div class="stat-label">Enrolled students</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Total Mentors</h3>
+                            <div class="card-icon orange">
+                                <i class="fas fa-chalkboard-user"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="totalMentors">0</div>
+                        <div class="stat-label">Active mentors</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Pending Requests</h3>
+                            <div class="card-icon red">
+                                <i class="fas fa-exclamation-circle"></i>
+                            </div>
+                        </div>
+                        <div class="stat-value" id="pendingRequests">0</div>
+                        <div class="stat-label">Awaiting approval</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signup Requests Tab -->
+            <div id="signupRequestsTab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Student Signup Requests</h3>
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div id="signupRequestsList" class="requests-list">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mentor Management Tab -->
+            <div id="mentorsTab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Mentor Management</h3>
+                    </div>
+
+                    <!-- Add Mentor Form -->
+                    <div id="addMentorForm" class="form-section">
+                        <h4>Add New Mentor</h4>
+                        <form id="mentorForm" onsubmit="handleAddMentor(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Mentor Name</label>
+                                    <input type="text" id="mentorName" placeholder="Dr. John Smith" required>
+                                    <span class="error-text" id="mentorNameError"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label>Designation</label>
+                                    <input type="text" id="mentorDesignation" placeholder="Professor" required>
+                                    <span class="error-text" id="mentorDesignationError"></span>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Email</label>
+                                    <input type="email" id="mentorEmail" placeholder="mentor@university.edu" required>
+                                    <span class="error-text" id="mentorEmailError"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label>Password</label>
+                                    <input type="password" id="mentorPassword" placeholder="Create password" required>
+                                    <span class="error-text" id="mentorPasswordError"></span>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-check"></i> Add Mentor
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Mentors List -->
+                    <div id="mentorsList" class="users-list">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Management Tab -->
+            <div id="studentsTab" class="tab-content ">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Student Management</h3>
+                        <button class="btn-icon" onclick="openStudentForm()">
+                            <i class="fas fa-plus"></i> Add Student
+                        </button>
+                    </div>
+
+                    <!-- Add Student Form -->
+                    <div id="addStudentForm" class="form-section">
+                        <h4>Add New Student</h4>
+                        <form id="studentForm" onsubmit="handleAddStudent(event)">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Student Name</label>
+                                    <input type="text" id="studentNameAdmin" placeholder="Jane Doe" required>
+                                    <span class="error-text" id="studentNameAdminError"></span>
+                                </div>
+                                <div class="form-group">
+                                    <label>Email</label>
+                                    <input type="email" id="studentEmailAdmin" placeholder="student@university.edu" required>
+                                    <span class="error-text" id="studentEmailAdminError"></span>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Password</label>
+                                    <input type="password" id="studentPasswordAdmin" placeholder="Create password" required>
+                                    <span class="error-text" id="studentPasswordAdminError"></span>
+                                </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-check"></i> Add Student
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="closeStudentForm()">
+                                    <i class="fas fa-times"></i> Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Students List -->
+                    <div id="studentsList" class="users-list">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MENTAL HEALTH PAGE ==================== -->
+<div class="page" id="mentalHealthPage">
+
+    <div class="dashboard-header">
+        <div class="header-left">
+            <h1>Mental Health Assessment</h1>
+            <p>Answer honestly. This helps AI understand your well-being.</p>
+        </div>
+
+        <div class="header-right">
+            <button class="btn btn-secondary" onclick="loadStudentDashboard()" style="width:auto;">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+
+        <form id="mentalHealthForm" onsubmit="submitMentalHealthAnswers(event)">
+
+            <div id="questionsContainer"></div>
+
+            <div style="margin-top:20px;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i> Submit Assessment
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+    <!-- ==================== MENTAL HISTORY PAGE ==================== -->
+    
+</div>
+<div class="page" id="mentalHistoryPage">
+
+    <div class="dashboard-header">
+        <div class="header-left">
+            <h1>Mental Health History</h1>
+            <p>Your past AI assessments and risk tracking</p>
+        </div>
+
+        <div class="header-right">
+            <button class="btn btn-secondary" onclick="loadStudentDashboard()" style="width:auto;">
+                <i class="fas fa-arrow-left"></i> Back
+            </button>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+        <div id="historyContainer"></div>
+    </div>
+</div>
+
+    <!-- ==================== PHASE 3: RORSCHACH TEST PAGE ==================== -->
+    <div class="page" id="rorschachTestPage">
+        <div class="dashboard-header">
+            <div class="header-left">
+                <h1>Rorschach Inkblot Test</h1>
+                <p>Observe the image below. Tell us what you see or how it makes you feel.</p>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" onclick="loadStudentDashboard()" style="width:auto;">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+            </div>
+        </div>
+
+        <div class="dashboard-content">
+            <div class="card" style="text-align: center;">
+                <canvas id="inkblotCanvas" width="400" height="300" style="margin: 20px auto; border-radius: 8px; background: #fafafa; border: 1px solid #ddd;"></canvas>
+                <br/>
+                <button type="button" class="btn btn-secondary" onclick="generateDynamicInkblot()" style="margin-bottom:15px; width:auto;">
+                    <i class="fas fa-sync"></i> Generate New Inkblot
+                </button>
+                
+                <form id="rorschachForm" onsubmit="submitRorschachResponse(event)">
+                    <textarea id="rorschachInput" rows="4" placeholder="What do you see in this image?" style="width: 100%; border: 1px solid #ccc; border-radius: 8px; padding: 10px; margin-bottom:15px;" required></textarea>
+                    
+                    <div id="rorschachFeedback" class="success-message hidden" style="margin-bottom:15px;"></div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Analyze Response
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="page" id="dailyUpdatePage">
+
+    <div class="dashboard-header">
+    <h1>Daily Student Update</h1>
+    </div>
+
+    <div class="dashboard-content">
+
+    <div class="card">
+
+    <div class="form-group">
+    <label>GPA</label>
+    <input type="number" id="dailyGpa">
+    </div>
+
+    <div class="form-group">
+    <label>Attendance</label>
+    <input type="number" id="dailyAttendance">
+    </div>
+
+    <div class="form-group">
+    <label>Assignments Completed</label>
+    <input type="number" id="dailyAssignments">
+    </div>
+
+    <div class="form-group">
+    <label>Study Hours</label>
+    <input type="number" id="dailyStudy">
+    </div>
+
+    <div class="form-group">
+    <label>Sleep Hours</label>
+    <input type="number" id="dailySleep">
+    </div>
+
+    <button class="btn btn-primary" onclick="submitDailyUpdate()">
+    Submit
+    </button>
+
+    <button class="btn btn-secondary" onclick="showPage('studentDashboard')">
+    Skip For Now
+    </button>
+
+    </div>
+
+    </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

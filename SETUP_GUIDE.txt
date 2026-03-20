@@ -1,0 +1,94 @@
+===============================================================================
+DROPSHIELD: AI-BASED DROPOUT PREVENTION SYSTEM - SETUP GUIDE (v5.0)
+===============================================================================
+
+Welcome to DropShield Phase 5 (Final Polish). This system is now a full-stack 
+AI-driven platform featuring psychological analysis and gamification.
+
+-------------------------------------------------------------------------------
+1. SYSTEM ARCHITECTURE
+-------------------------------------------------------------------------------
+- Frontend: Vanilla JavaScript, HTML5 Canvas, CSS3 (Glassmorphism), Chart.js
+- Backend : Flask (Python 3.x), Flask-CORS, PyMongo
+- Database: MongoDB Atlas (Cloud)
+- AI Engine: Hugging Face Inference API (Llama-3-8B-Instruct)
+
+-------------------------------------------------------------------------------
+2. PREREQUISITES
+-------------------------------------------------------------------------------
+Ensure you have the following installed:
+- Python 3.9 or higher
+- Node.js (Optional, for Live Server)
+- Modern Browser (Chrome/Edge recommended)
+
+-------------------------------------------------------------------------------
+3. BACKEND SETUP (CRITICAL)
+-------------------------------------------------------------------------------
+1. Navigate to the `backend/` directory.
+2. Install dependencies:
+   pip install flask flask-cors pymongo python-dotenv requests joblib pandas
+
+3. Configure Environment Variables:
+   Create a `.env` file in the `backend/` folder:
+   --------------------------------------------------
+   MONGO_URI=your_mongodb_connection_string
+   HF_API_TOKEN=your_huggingface_api_token
+   --------------------------------------------------
+
+4. Launch Server:
+   python app.py
+   (Server will run on http://127.0.0.1:5000)
+
+-------------------------------------------------------------------------------
+4. FRONTEND SETUP
+-------------------------------------------------------------------------------
+1. Open `frontend/index.html` in your browser.
+2. For the best experience, use a local server like "Live Server" (VS Code) 
+   to ensure all assets and scripts load correctly.
+   URL: http://127.0.0.1:5500/frontend/index.html (or similar)
+
+-------------------------------------------------------------------------------
+5. TEST CREDENTIALS (DEMO FLOW)
+-------------------------------------------------------------------------------
+ADMIN LOGIN:
+  Email: admin@example.com
+  Password: admin123
+
+STUDENT LOGIN:
+  Email: mohan11@student.com
+  Password: password123
+
+MENTOR LOGIN:
+  Email: mentor@example.com
+  Password: password123
+
+-------------------------------------------------------------------------------
+6. NEW PREMIUM FEATURES (PHASE 4 & 5)
+-------------------------------------------------------------------------------
+✓ DYNAMIC INKBLOT TEST: 
+  - Generates unique symmetric blots on Canvas.
+  - Analyzes responses using AI (Hugging Face) for stress levels.
+  
+✓ GAMIFICATION 2.0:
+  - XP Points & Level System (Level 1 to 3).
+  - Toast notifications for point achievements.
+
+✓ BEHAVIORAL INSIGHTS:
+  - Mentor dashboard shows AI-generated insights based on student behavior.
+
+✓ RISK ESCALATION:
+  - Automatic escalation of students to "High Risk" if AI detects stress.
+
+✓ PREMIUM UI:
+  - Glassmorphic design, micro-animations, and toast notification system.
+
+-------------------------------------------------------------------------------
+7. TROUBLESHOOTING
+-------------------------------------------------------------------------------
+- "AI is Analyzing..." stuck: Check HF_API_TOKEN in .env and internet connection.
+- "404 Not Found" on Dashboard: Ensure backend `app.py` is running on port 5000.
+- MongoDB Connection Error: Verify your IP is whitelisted on MongoDB Atlas.
+
+===============================================================================
+SYSTEM STATUS: STABLE | AI ENGINE: ACTIVE | DEMO READY
+===============================================================================
