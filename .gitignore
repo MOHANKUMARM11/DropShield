@@ -1,14 +1,22 @@
 # Python
-venv/
-__pycache__/
+backend/venv/
+backend/__pycache__/
 *.pyc
+__pycache__/
+venv/
 
-# Node (if any)
-node_modules/
+# Environments
+backend/.env
+.env
+.flaskenv
+
+# Logs
+*.log
 
 # OS files
 .DS_Store
 Thumbs.db
 
-# Env files
-.env
+# Other
+tree_structure
+node_modules/

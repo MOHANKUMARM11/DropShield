@@ -1,94 +1,81 @@
 ===============================================================================
-DROPSHIELD: AI-BASED DROPOUT PREVENTION SYSTEM - SETUP GUIDE (v5.0)
+🛡️ DROPSHIELD: AI-BASED DROPOUT PREVENTION SYSTEM - SETUP GUIDE (v5.0)
 ===============================================================================
 
-Welcome to DropShield Phase 5 (Final Polish). This system is now a full-stack 
-AI-driven platform featuring psychological analysis and gamification.
+DropShield is a full-stack, AI-driven platform designed to predict and prevent 
+student dropouts using psychological analysis and academic tracking.
 
 -------------------------------------------------------------------------------
-1. SYSTEM ARCHITECTURE
+1. 🚀 SYSTEM ARCHITECTURE
 -------------------------------------------------------------------------------
-- Frontend: Vanilla JavaScript, HTML5 Canvas, CSS3 (Glassmorphism), Chart.js
-- Backend : Flask (Python 3.x), Flask-CORS, PyMongo
-- Database: MongoDB Atlas (Cloud)
-- AI Engine: Hugging Face Inference API (Llama-3-8B-Instruct)
+• Frontend : Vanilla JavaScript (ES6+), HTML5 Canvas, CSS3 (Glassmorphic UI)
+• Backend  : Flask (Python 3.9+), Flask-CORS, PyMongo
+• Database : MongoDB Atlas (Cloud Cluster)
+• AI Engine: Hugging Face Inference API (Meta-Llama-3-8B-Instruct)
+• ML Model : Scikit-learn (Random Forest/XGBoost)
 
 -------------------------------------------------------------------------------
-2. PREREQUISITES
+2. 📋 PREREQUISITES
 -------------------------------------------------------------------------------
-Ensure you have the following installed:
-- Python 3.9 or higher
-- Node.js (Optional, for Live Server)
-- Modern Browser (Chrome/Edge recommended)
+• Python 3.9 or higher installed.
+• A MongoDB Atlas account and a cluster set up.
+• A Hugging Face API Token (Free tier works perfectly).
 
 -------------------------------------------------------------------------------
-3. BACKEND SETUP (CRITICAL)
+3. 🛠️ BACKEND CONFIGURATION (CRITICAL)
 -------------------------------------------------------------------------------
-1. Navigate to the `backend/` directory.
-2. Install dependencies:
-   pip install flask flask-cors pymongo python-dotenv requests joblib pandas
+1. Navigate to the `/backend` directory.
+2. Create your virtual environment (recommended):
+   python -m venv venv
+   .\venv\Scripts\activate
 
-3. Configure Environment Variables:
-   Create a `.env` file in the `backend/` folder:
-   --------------------------------------------------
-   MONGO_URI=your_mongodb_connection_string
-   HF_API_TOKEN=your_huggingface_api_token
-   --------------------------------------------------
+3. Install all required dependencies:
+   pip install flask flask-cors pymongo python-dotenv requests joblib pandas reportlab
 
-4. Launch Server:
+4. Setup your Security Credentials:
+   - Create a file named `.env` in the `backend/` folder.
+   - Copy the keys from `.env.example` and add your real values:
+     ----------------------------------------------------------
+     MONGO_URI=mongodb+srv://<user>:<password>@cluster0.abc.mongodb.net/
+     HF_API_TOKEN=hf_your_actual_token_here
+     ----------------------------------------------------------
+
+5. Start the Flask Server:
    python app.py
-   (Server will run on http://127.0.0.1:5000)
+   (The terminal should say: "Running on http://127.0.0.1:5000")
 
 -------------------------------------------------------------------------------
-4. FRONTEND SETUP
+4. 🌐 FRONTEND CONFIGURATION
 -------------------------------------------------------------------------------
 1. Open `frontend/index.html` in your browser.
-2. For the best experience, use a local server like "Live Server" (VS Code) 
-   to ensure all assets and scripts load correctly.
-   URL: http://127.0.0.1:5500/frontend/index.html (or similar)
+2. RECOMMENDED: Use VS Code "Live Server" (Port 5500) to avoid CORS issues.
+3. Access the platform at: http://127.0.0.1:5500/frontend/index.html
 
 -------------------------------------------------------------------------------
-5. TEST CREDENTIALS (DEMO FLOW)
+5. 🔑 DEMO TEST CREDENTIALS
 -------------------------------------------------------------------------------
-ADMIN LOGIN:
-  Email: admin@example.com
-  Password: admin123
-
-STUDENT LOGIN:
-  Email: mohan11@student.com
-  Password: password123
-
-MENTOR LOGIN:
-  Email: mentor@example.com
-  Password: password123
+ROLE      | EMAIL                  | PASSWORD
+----------|------------------------|------------
+ADMIN     | admin@example.com      | admin123
+STUDENT   | mohan11@student.com    | password123
+MENTOR    | mentor@example.com     | password123
 
 -------------------------------------------------------------------------------
-6. NEW PREMIUM FEATURES (PHASE 4 & 5)
+6. ✨ CORE PREMIUM FEATURES
 -------------------------------------------------------------------------------
-✓ DYNAMIC INKBLOT TEST: 
-  - Generates unique symmetric blots on Canvas.
-  - Analyzes responses using AI (Hugging Face) for stress levels.
-  
-✓ GAMIFICATION 2.0:
-  - XP Points & Level System (Level 1 to 3).
-  - Toast notifications for point achievements.
-
-✓ BEHAVIORAL INSIGHTS:
-  - Mentor dashboard shows AI-generated insights based on student behavior.
-
-✓ RISK ESCALATION:
-  - Automatic escalation of students to "High Risk" if AI detects stress.
-
-✓ PREMIUM UI:
-  - Glassmorphic design, micro-animations, and toast notification system.
+✅ AI INKBLOT ANALYSIS : Uses Rorschach-style canvas generation + LLM sentiment.
+✅ RISK CLASSIFICATION : Real-time dropout probability via ML model.
+✅ GAMIFICATION 2.0    : XP, Levels, and real-time Toast achievement system.
+✅ MENTOR DASHBOARD    : High-risk student alerts and behavioral trend analysis.
+✅ INTERVENTION AI     : Automated wellness recommendations for students.
 
 -------------------------------------------------------------------------------
-7. TROUBLESHOOTING
+7. 🔍 TROUBLESHOOTING
 -------------------------------------------------------------------------------
-- "AI is Analyzing..." stuck: Check HF_API_TOKEN in .env and internet connection.
-- "404 Not Found" on Dashboard: Ensure backend `app.py` is running on port 5000.
-- MongoDB Connection Error: Verify your IP is whitelisted on MongoDB Atlas.
+• "AI Analyzing..." hangs: Check HF_API_TOKEN in .env and internet connection.
+• "Backend Connection Failed": Ensure app.py is running on port 5000.
+• "MongoDB Auth Error": Check if your current IP is whitelisted on Atlas.
 
 ===============================================================================
-SYSTEM STATUS: STABLE | AI ENGINE: ACTIVE | DEMO READY
+STATUS: READY FOR PRODUCTION | AI ENGINE: ACTIVE | VERSION: 5.0.0
 ===============================================================================

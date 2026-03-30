@@ -12,6 +12,10 @@ import os
 import requests
 from dotenv import load_dotenv
 from datetime import datetime
+from io import BytesIO
+from flask import send_file
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfgen import canvas
 
 load_dotenv()
 
@@ -26,6 +30,27 @@ CORS(app)
 
 def error_response(message, status_code=400):
     return jsonify({"message": message}), status_code
+
+
+def call_huggingface(prompt, max_tokens=150):
+    try:
+        if not HF_API_TOKEN: return None
+        API_URL = "https://router.huggingface.co/v1/chat/completions"
+        headers = {"Authorization": f"Bearer {HF_API_TOKEN}", "Content-Type": "application/json"}
+        response = requests.post(API_URL, headers=headers, json={
+            "model": "meta-llama/Meta-Llama-3-8B-Instruct",
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": max_tokens,
+            "temperature": 0.3
+        }, timeout=8)
+        if response.status_code == 200:
+            result = response.json()
+            content = result["choices"][0]["message"]["content"]
+            return [l.strip("- •*1234. ").strip() for l in content.split("\n") if l.strip()]
+        return None
+    except Exception as e:
+        print(f"HF API Error: {e}")
+        return None
 
 
 def get_json_data():
@@ -57,6 +82,7 @@ def student_signup():
 
         name = data.get("name")
         email = data.get("email")
+        phone = data.get("phone")
         password = data.get("password")
 
         if not name or not email or not password:
@@ -69,6 +95,7 @@ def student_signup():
         students.insert_one({
             "name": name,
             "email": email,
+            "phone": phone,
             "password": password,
             "status": "pending",
             "mentor": None,
@@ -254,6 +281,7 @@ def add_mentor():
         name = data.get("name")
         designation = data.get("designation")
         email = data.get("email")
+        phone = data.get("phone")
         password = data.get("password")
 
         if not name or not designation or not email or not password:
@@ -267,6 +295,7 @@ def add_mentor():
             "name": name,
             "designation": designation,
             "email": email,
+            "phone": phone,
             "password": password
         })
 
@@ -287,6 +316,7 @@ def add_student():
 
         name = data.get("name")
         email = data.get("email")
+        phone = data.get("phone")
         password = data.get("password")
 
         if not name or not email or not password:
@@ -301,6 +331,7 @@ def add_student():
         students.insert_one({
             "name": name,
             "email": email,
+            "phone": phone,
             "password": password,
             "status": "approved",
             "mentor": mentor_name,
@@ -347,8 +378,76 @@ def get_student_data():
 
     except Exception as e:
         return error_response(str(e), 500)
-    
-#====================Prediction===================
+
+
+# ================= HF HELPER =================
+def call_huggingface(prompt, max_tokens=100):
+    try:
+        if not HF_API_TOKEN:
+            return None
+        API_URL = "https://router.huggingface.co/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {HF_API_TOKEN}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "model": "meta-llama/Meta-Llama-3-8B-Instruct",
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.7,
+            "max_tokens": max_tokens
+        }
+        res = requests.post(API_URL, headers=headers, json=payload, timeout=10)
+        if res.status_code == 200:
+            result = res.json()
+            text = result["choices"][0]["message"]["content"]
+            items = [line.strip().replace('- ', '').replace('* ', '') for line in text.strip().split('\n') if line.strip() and len(line) > 3]
+            return items if items else None
+    except Exception as e:
+        print("HF calling error:", e)
+    return None
+
+# ================= INTERVENTION PLAN =================
+@app.route("/api/student/intervention-plan", methods=["GET"])
+def get_intervention_plan():
+    try:
+        email = request.args.get("email")
+
+        if not email:
+            return error_response("Email required", 400)
+
+        student = students.find_one({"email": email})
+
+        if not student:
+            return error_response("Student not found", 404)
+
+        risk = student.get("final_risk", "Low")
+
+        prompt = f"Provide exactly 3 short, actionable wellness recommendations for a student with {risk.lower()} academic risk. Return only the tips, one per line without numbering."
+        ai_resp = call_huggingface(prompt)
+        
+        if ai_resp:
+            suggestions = ai_resp[:3]
+        else:
+            if risk == "Low":
+                suggestions = ["Maintain your routine", "Do light breathing exercise"]
+            elif risk == "Medium":
+                suggestions = ["Take short breaks", "Try 5-min meditation"]
+            elif risk == "High":
+                suggestions = ["Contact mentor immediately", "Do deep breathing", "Reduce workload"]
+            else:
+                suggestions = ["Maintain your routine", "Do light breathing exercise"]
+                risk = "Low"
+
+        return jsonify({
+            "risk": risk,
+            "suggestions": suggestions
+        }), 200
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+
+# ================= Prediction =================
 
 @app.route("/api/student/predict-risk", methods=["POST"])
 def predict_risk():
@@ -671,6 +770,184 @@ def student_trend():
     except Exception as e:
         print("STUDENT TREND ERROR:", e)
         return error_response(str(e), 500)
+
+# ================= RISK EXPLANATION =================
+@app.route("/api/student/risk-explanation", methods=["GET"])
+def get_risk_explanation():
+    try:
+        email = request.args.get("email")
+        if not email:
+            return error_response("Email required", 400)
+
+        # Fetch latest mental health record
+        latest = mental_health.find_one(
+            {"student_email": email},
+            sort=[("created_at", -1)]
+        )
+
+        if not latest:
+            return error_response("No prediction data found", 404)
+
+        risk = latest.get("final_risk", "Low")
+        
+        # Determine factors
+        factors = []
+        if latest.get("attendance", 100) < 75:
+            factors.append("Low attendance")
+        if latest.get("gpa", 4) < 2.5:
+            factors.append("Poor academic performance")
+        if latest.get("stress_score", 0) > 7:
+            factors.append("High stress levels")
+        if latest.get("assignments", 10) < 5:
+            factors.append("Missing assignments")
+        if latest.get("sleep_hours", 8) < 6:
+            factors.append("Lack of sleep")
+        if latest.get("study_hours", 5) < 2:
+            factors.append("Low study hours")
+
+        # Generate explanation via LLM if possible, else rule-based
+        prompt = f"Explain why a student has {risk} dropout risk based on these factors: {', '.join(factors)}. Keep it concise (2 sentences max)."
+        explanation_items = call_huggingface(f"You are an AI Counselor. {prompt}", max_tokens=150)
+        
+        explanation = ""
+        if explanation_items and isinstance(explanation_items, list):
+             explanation = " ".join(explanation_items)
+        
+        if not explanation:
+            if risk == "Low":
+                explanation = "Your low risk is due to strong academic performance and stable mental health."
+            elif risk == "Medium":
+                explanation = "Moderate risk is caused by reduced study hours and increased stress levels."
+            elif risk == "High":
+                explanation = "High risk detected due to low attendance, high stress, and poor academic performance."
+            else:
+                explanation = "Your risk level is being monitored based on current data trends."
+
+        return jsonify({
+            "explanation": explanation,
+            "factors": factors
+        }), 200
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+
+# ================= EXPORT REPORT =================
+@app.route("/api/student/export-report", methods=["GET"])
+def export_report_pdf():
+    try:
+        email = request.args.get("email")
+        if not email:
+            return error_response("Email required", 400)
+
+        student = students.find_one({"email": email})
+        if not student:
+            return error_response("Student not found", 404)
+
+        latest = mental_health.find_one(
+            {"student_email": email},
+            sort=[("created_at", -1)]
+        )
+        
+        buffer = BytesIO()
+        p = canvas.Canvas(buffer, pagesize=letter)
+        width, height = letter
+
+        # Title
+        p.setFont("Helvetica-Bold", 18)
+        p.drawCentredString(width/2, height - 50, "DropShield AI - Student Risk Report")
+        
+        # Line
+        p.line(50, height - 60, width - 50, height - 60)
+
+        # Student Info
+        p.setFont("Helvetica-Bold", 12)
+        p.drawString(50, height - 90, "Student Information")
+        p.setFont("Helvetica", 10)
+        p.drawString(70, height - 110, f"Name: {student.get('name')}")
+        p.drawString(70, height - 125, f"Email: {student.get('email')}")
+        p.drawString(70, height - 140, f"Mentor: {student.get('mentor', 'N/A')}")
+        p.drawString(70, height - 155, f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+
+        if latest:
+            # Academic Data
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, height - 185, "Academic & Wellness Data")
+            p.setFont("Helvetica", 10)
+            p.drawString(70, height - 205, f"GPA: {latest.get('gpa')}")
+            p.drawString(70, height - 220, f"Attendance: {latest.get('attendance')}%")
+            p.drawString(70, height - 235, f"Assignments Completed: {latest.get('assignments')}")
+            p.drawString(70, height - 250, f"Stress Score: {latest.get('stress_score')}/10")
+            p.drawString(70, height - 265, f"Sleep Hours: {latest.get('sleep_hours')}")
+            p.drawString(300, height - 205, f"Study Hours: {latest.get('study_hours')}")
+
+            # Risk Summary
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, height - 295, "Risk Assessment Summary")
+            p.setFont("Helvetica-Bold", 11)
+            risk_level = latest.get('final_risk', 'Unknown')
+            if risk_level == "High":
+                p.setFillColorRGB(0.8, 0, 0)
+            elif risk_level == "Medium":
+                p.setFillColorRGB(0.8, 0.4, 0)
+            else:
+                p.setFillColorRGB(0, 0.5, 0)
+            p.drawString(70, height - 315, f"Final Risk Level: {risk_level}")
+            p.setFillColorRGB(0, 0, 0)
+            p.setFont("Helvetica", 10)
+            p.drawString(70, height - 330, f"Risk Probability Score: {latest.get('risk_score')}%")
+
+            # AI Explanation
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, height - 360, "AI Risk Explanation")
+            p.setFont("Helvetica", 10)
+            
+            factors = []
+            if latest.get("attendance", 100) < 75: factors.append("Low attendance")
+            if latest.get("gpa", 4) < 2.5: factors.append("Poor GPA")
+            if latest.get("stress_score", 0) > 7: factors.append("High stress")
+            
+            explanation_text = "Analysis indicates key factors affecting risk profile: " + (", ".join(factors) if factors else "All metrics within healthy range")
+            lines = [explanation_text[i:i+90] for i in range(0, len(explanation_text), 90)]
+            y_offset = height - 380
+            for line in lines:
+                p.drawString(70, y_offset, line)
+                y_offset -= 15
+
+            # Recommendations
+            p.setFont("Helvetica-Bold", 12)
+            p.drawString(50, y_offset - 20, "Recommendations")
+            p.setFont("Helvetica", 10)
+            rec_y = y_offset - 40
+            
+            recs = []
+            if risk_level == "High":
+                recs = ["Immediately schedule a meeting with your mentor", "Prioritize sleep and mental well-being", "Focus on core subjects with lowest grades"]
+            elif risk_level == "Medium":
+                recs = ["Maintain a consistent study schedule", "Increase class participation", "Join a peer study group"]
+            else:
+                recs = ["Continue your excellent academic performance", "Consider mentoring fellow students", "Participate in extra-curricular activities"]
+                
+            for rec in recs:
+                p.drawString(70, rec_y, f"• {rec}")
+                rec_y -= 15
+        else:
+            p.drawString(50, height - 185, "No recent risk assessment data found.")
+
+        p.showPage()
+        p.save()
+
+        buffer.seek(0)
+        return send_file(
+            buffer,
+            as_attachment=True,
+            download_name=f"Assessment_Report_{student.get('name')}.pdf",
+            mimetype='application/pdf'
+        )
+
+    except Exception as e:
+        print("EXPORT ERROR:", e)
+        return error_response(str(e), 500)
     
 
 # ================= MENTOR STATS =================
@@ -767,6 +1044,201 @@ def assign_random_mentor():
     if not mentor_list:
         return "Not Assigned"
     return random.choice(mentor_list)["name"]
+
+#====================STUDENT DAILY TASKS===================
+
+@app.route("/api/student/daily-tasks", methods=["GET"])
+def daily_tasks():
+    try:
+        prompt = "Provide exactly 4 short, healthy daily recovery tasks for a stressful student. Return only the tasks, one per line without numbering."
+        ai_resp = call_huggingface(prompt)
+        
+        if ai_resp:
+            tasks = ai_resp[:4]
+        else:
+            tasks = [
+                "Study 1 hour",
+                "Sleep 7 hours",
+                "No phone for 30 mins",
+                "Do breathing exercise"
+            ]
+        return jsonify(tasks), 200
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+#====================ACADEMIC SUGGESTIONS===================
+@app.route("/api/student/academic-suggestions", methods=["GET"])
+def academic_suggestions():
+    try:
+        email = request.args.get("email")
+        if not email:
+            return error_response("Email required", 400)
+
+        student = students.find_one({"email": email})
+        if not student:
+            return error_response("Student not found", 404)
+
+        gpa = float(student.get("gpa", 10))
+        attendance = float(student.get("attendance", 100))
+
+        prompt = f"Provide exactly 3 short, actionable academic improvement tips for a college student with a GPA of {gpa}/10 and an attendance rate of {attendance}%. Return only the tips, one per line without numbering."
+        ai_resp = call_huggingface(prompt)
+        
+        if ai_resp:
+            suggestions = ai_resp[:3]
+        else:
+            suggestions = []
+            if gpa < 5:
+                suggestions.extend(["Use Pomodoro technique", "Study 1 hour daily"])
+            
+            if attendance < 75:
+                suggestions.extend(["Attend more classes", "Maintain 80% attendance"])
+                
+            if not suggestions:
+                suggestions = ["Keep up the good work!"]
+
+        return jsonify(suggestions), 200
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+@app.route("/api/student/complete-task", methods=["POST"])
+def complete_task():
+    try:
+        data = get_json_data()
+        if not data or "email" not in data:
+            return jsonify({"message": "Email required"}), 400
+
+        email = data.get("email")
+        
+        record = gamification.find_one({"student_email": email})
+        now_date = datetime.utcnow().strftime("%Y-%m-%d")
+        
+        if not record:
+            record = {
+                "student_email": email, "points": 0, "level": 1, 
+                "streak": 0, "last_active_date": ""
+            }
+
+        # Simplified direct addition
+        points = int(record.get("points", 0)) + 10
+        
+        # Calculate level
+        level = 1
+        if points >= 250:
+            level = 3
+        elif points >= 100:
+            level = 2
+
+        updated_record = {
+            "points": points,
+            "level": level,
+            "last_active_date": now_date
+        }
+
+        gamification.update_one(
+            {"student_email": email},
+            {"$set": updated_record},
+            upsert=True
+        )
+        return jsonify({"message": "Points added", "points": points, "level": level}), 200
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+
+#====================MENTOR REQUEST===================
+@app.route("/api/student/request-mentor", methods=["POST"])
+def request_mentor():
+    try:
+        data = get_json_data()
+        if not data or "email" not in data:
+            return jsonify({"message": "Email required"}), 400
+
+        email = data.get("email")
+        message = data.get("message", "I need help with my progress.")
+
+        print(f"[API] POST /api/student/request-mentor called for {email}")
+
+        student = students.find_one({"email": email})
+        if not student:
+            return jsonify({"message": "Student not found"}), 404
+        print(f"[API] Student found: {student.get('name')}")
+
+        mentor_name = student.get("mentor")
+        if not mentor_name or mentor_name == "Not Assigned":
+            return jsonify({"message": "Mentor not assigned"}), 404
+        print(f"[API] Mentor found: {mentor_name}")
+        
+        # Ensure collection exists safely
+        mentor_requests = db["mentor_requests"]
+
+        request_doc = {
+            "student_email": email,
+            "student_name": student.get("name", "Unknown"),
+            "student_phone": student.get("phone", ""),
+            "mentor_name": mentor_name,
+            "message": message,
+            "status": "pending",
+            "created_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+        }
+
+        mentor_requests.insert_one(request_doc)
+        print("[API] Insert success into mentor_requests")
+
+        return jsonify({"message": "Request sent successfully"}), 200
+
+    except Exception as e:
+        print(f"[ERROR] /api/student/request-mentor: {e}")
+        return jsonify({"message": f"An error occurred: {str(e)}"}), 500
+
+@app.route("/api/mentor/requests", methods=["GET"])
+def get_mentor_requests():
+    try:
+        email = request.args.get("email")
+        print(f"[API] GET /api/mentor/requests received for email: {email}")
+        
+        if not email:
+            print("[API] Error: Email required")
+            return error_response("Email required", 400)
+
+        mentor = mentors.find_one({"email": email})
+        if not mentor:
+            print(f"[API] Error: Mentor not found for email: {email}")
+            return error_response("Mentor not found", 404)
+
+        mentor_name = mentor.get("name")
+        print(f"[API] Mentor verified: {mentor_name}")
+        
+        mentor_requests_col = db["mentor_requests"]
+        # Use mentor_name to fetch requests
+        reqs = list(mentor_requests_col.find({"mentor_name": mentor_name, "status": "pending"}).sort("_id", -1))
+        print(f"[API] Found {len(reqs)} pending requests for {mentor_name}")
+        
+        # Convert _id to string
+        for r in reqs:
+            r["_id"] = str(r["_id"])
+
+        # Return JSON list (not wrapped)
+        return jsonify(reqs), 200
+
+    except Exception as e:
+        print(f"[ERROR] /api/mentor/requests: {e}")
+        return error_response(str(e), 500)
+
+@app.route("/api/mentor/resolve-request", methods=["POST"])
+def resolve_mentor_request():
+    try:
+        data = get_json_data()
+        req_id = data.get("request_id")
+        
+        from bson.objectid import ObjectId
+        mentor_requests.update_one({"_id": ObjectId(req_id)}, {"$set": {"status": "resolved"}})
+        
+        return jsonify({"message": "Request resolved"}), 200
+    except Exception as e:
+        return error_response(str(e), 500)
 
 #====================STUDENT DAILY UPDATE===================
 
