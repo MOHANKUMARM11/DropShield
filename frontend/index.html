@@ -162,14 +162,17 @@
 
             <nav class="sb-nav hidden" id="mentorNav">
                 <div class="nav-sec">Main</div>
-                <div class="nav-item active" onclick="loadMentorDashboard()"><i class="fas fa-home"></i>Mentor Dashboard</div>
+                <div class="nav-item active" onclick="loadMentorDashboard()"><i class="fas fa-home"></i>Dashboard</div>
+                <div class="nav-item" onclick="loadMentorRiskPage()"><i class="fas fa-chart-line"></i>Risk Monitoring</div>
             </nav>
 
             <nav class="sb-nav hidden" id="adminNav">
+                <div class="nav-sec">Analytics</div>
+                <div class="nav-item active" onclick="loadAdminDashboard()"><i class="fas fa-chart-pie"></i>Risk Monitoring</div>
                 <div class="nav-sec">Management</div>
-                <div class="nav-item active" onclick="loadAdminDashboard()"><i class="fas fa-chart-bar"></i>Admin Dashboard</div>
-                <div class="nav-item" onclick="switchAdminTab('mentors', this)"><i class="fas fa-chalkboard-user"></i>Mentor List</div>
-                <div class="nav-item" onclick="switchAdminTab('students', this)"><i class="fas fa-user-graduate"></i>Users List</div>
+                <div class="nav-item" onclick="loadMentorListPage()"><i class="fas fa-chalkboard-user"></i>Mentor List</div>
+                <div class="nav-item" onclick="loadUsersListPage()"><i class="fas fa-user-graduate"></i>Users List</div>
+                <div class="nav-item" onclick="loadPendingRequests()"><i class="fas fa-clock"></i>Pending Requests</div>
             </nav>
 
             <div class="sb-foot"><button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i>Sign Out</button></div>
@@ -282,25 +285,66 @@
                     </div>
                 </div>
 
-                <!-- MENTOR DASHBOARD -->
                 <div class="page hidden" id="mentorDashboard">
                     <div class="stats-row c3">
                         <div class="stat-card v"><div class="sc-top"><div class="sc-lbl">Total Students</div></div><div class="sc-val" id="mentorTotalStudents">--</div></div>
                         <div class="stat-card r"><div class="sc-top"><div class="sc-lbl">High Risk</div></div><div class="sc-val" id="mentorHighRiskCount">0</div></div>
                     </div>
                     <div class="card" style="margin-bottom:1.5rem"><div class="card-head"><h3 class="ch-title">AI Risk Alerts</h3></div><div class="card-body" id="mentorAlertsContainer"></div></div>
-                    <div class="card"><div class="card-head"><h3 class="ch-title">Behavioral Insights</h3></div><div class="card-body" id="mentorInsightsContainer"></div></div>
-                    <div class="card" style="margin-top:1.5rem"><div class="card-head"><h3 class="ch-title">Student Help Requests</h3></div><div class="card-body" id="mentorRequestsContainer"></div></div>
+                    <div class="card"><div class="card-head"><h3 class="ch-title">Behavioral Insights Summary</h3></div><div class="card-body" id="mentorInsightsContainer"></div></div>
+                    <div class="card" style="margin-top:1.5rem"><div class="card-head"><h3 class="ch-title">Recent Help Requests</h3></div><div class="card-body" id="mentorRequestsContainer"></div></div>
                     <div class="card" style="margin-top:1.5rem">
                          <div class="card-head">
-                             <h3 class="ch-title">Risk Trends</h3>
+                             <h3 class="ch-title">Quick Risk Trends</h3>
                              <select id="mentorStudentSelect" onchange="loadSelectedStudentTrend()" style="padding:0.4rem; border-radius:8px"></select>
                          </div>
                          <div class="card-body"><canvas id="trendChart" height="100"></canvas></div>
                     </div>
                 </div>
 
-                <!-- ADMIN DASHBOARD -->
+                <!-- MENTOR RISK MONITORING PAGE -->
+                <div class="page hidden" id="mentorRiskPage">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="ch-title">Student Risk Monitoring</h3>
+                            <div class="ch-actions" style="display:flex; gap:10px">
+                                <div class="tb-search" style="height:35px; width:180px">
+                                    <i class="fas fa-search" style="font-size:0.8rem"></i>
+                                    <input type="text" id="mentorRiskSearch" placeholder="Search student..." onkeyup="filterRiskData('mentor')" style="font-size:0.8rem">
+                                </div>
+                                <select id="mentorRiskFilter" onchange="filterRiskData('mentor')" style="padding:0.4rem; border-radius:8px; border:1px solid var(--border); font-size:0.8rem">
+                                    <option value="all">All Risks</option>
+                                    <option value="high">High Risk</option>
+                                    <option value="medium">Medium Risk</option>
+                                    <option value="low">Low Risk</option>
+                                </select>
+                                <select id="mentorRiskSort" onchange="filterRiskData('mentor')" style="padding:0.4rem; border-radius:8px; border:1px solid var(--border); font-size:0.8rem">
+                                    <option value="default">Sort By</option>
+                                    <option value="risk-desc">Risk (H → L)</option>
+                                    <option value="risk-asc">Risk (L → H)</option>
+                                    <option value="newest">Recently Updated</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="mentorRiskGroups" class="risk-groups-grid">
+                                <div class="risk-group-sec" data-risk="high">
+                                    <div class="rg-header h"><i class="fas fa-exclamation-triangle"></i> High Risk</div>
+                                    <div id="mentorHighRiskList" class="rg-list"></div>
+                                </div>
+                                <div class="risk-group-sec" data-risk="medium">
+                                    <div class="rg-header m"><i class="fas fa-exclamation-circle"></i> Medium Risk</div>
+                                    <div id="mentorMediumRiskList" class="rg-list"></div>
+                                </div>
+                                <div class="risk-group-sec" data-risk="low">
+                                    <div class="rg-header l"><i class="fas fa-check-circle"></i> Low Risk</div>
+                                    <div id="mentorLowRiskList" class="rg-list"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="page hidden" id="adminDashboard">
                     <div class="stats-row c4">
                         <div class="stat-card v"><div class="sc-top"><div class="sc-lbl">Total Users</div><div class="sc-ico v"><i class="fas fa-users"></i></div></div><div class="sc-val" id="totalUsers">0</div></div>
@@ -311,21 +355,80 @@
 
                     <div class="card">
                         <div class="card-head">
-                            <div class="ch-left"><h3 class="ch-title">Platform Records</h3></div>
-                            <div class="ch-actions">
-                                <button class="btn-ghost" style="padding:0.4rem 1rem; font-size:0.8rem; margin:0" onclick="loadAdminDashboard()"><i class="fas fa-sync"></i> Refresh</button>
+                            <h3 class="ch-title">Student Risk Monitoring</h3>
+                            <div class="ch-actions" style="display:flex; gap:10px">
+                                <div class="tb-search" style="height:35px; width:180px">
+                                    <i class="fas fa-search" style="font-size:0.8rem"></i>
+                                    <input type="text" id="adminRiskSearch" placeholder="Search student..." onkeyup="filterRiskData('admin')" style="font-size:0.8rem">
+                                </div>
+                                <select id="adminRiskFilter" onchange="filterRiskData('admin')" style="padding:0.4rem; border-radius:8px; border:1px solid var(--border); font-size:0.8rem">
+                                    <option value="all">All Risks</option>
+                                    <option value="high">High Risk</option>
+                                    <option value="medium">Medium Risk</option>
+                                    <option value="low">Low Risk</option>
+                                </select>
+                                <select id="adminRiskSort" onchange="filterRiskData('admin')" style="padding:0.4rem; border-radius:8px; border:1px solid var(--border); font-size:0.8rem">
+                                    <option value="default">Sort By</option>
+                                    <option value="risk-desc">Risk (H → L)</option>
+                                    <option value="risk-asc">Risk (L → H)</option>
+                                    <option value="newest">Recently Updated</option>
+                                </select>
                             </div>
                         </div>
                         <div class="card-body">
-                            <div id="signupRequestsTab" class="tab-content"><div id="signupRequestsList"></div></div>
-                            <div id="mentorsTab" class="tab-content hidden">
-                                <button class="btn-prim" style="margin: 0 0 1rem 0; width:auto; padding:0.6rem 1.2rem; background:linear-gradient(135deg, var(--orange), #FBBF24)" onclick="openAddUserModal('mentor')"><i class="fas fa-plus"></i> Add Mentor</button>
-                                <div id="mentorsList"></div>
+                            <div id="adminRiskGroups" class="risk-groups-grid">
+                                <div class="risk-group-sec" data-risk="high">
+                                    <div class="rg-header h"><i class="fas fa-exclamation-triangle"></i> High Risk</div>
+                                    <div id="adminHighRiskList" class="rg-list"></div>
+                                </div>
+                                <div class="risk-group-sec" data-risk="medium">
+                                    <div class="rg-header m"><i class="fas fa-exclamation-circle"></i> Medium Risk</div>
+                                    <div id="adminMediumRiskList" class="rg-list"></div>
+                                </div>
+                                <div class="risk-group-sec" data-risk="low">
+                                    <div class="rg-header l"><i class="fas fa-check-circle"></i> Low Risk</div>
+                                    <div id="adminLowRiskList" class="rg-list"></div>
+                                </div>
                             </div>
-                            <div id="studentsTab" class="tab-content hidden">
-                                <button class="btn-prim" style="margin: 0 0 1rem 0; width:auto; padding:0.6rem 1.2rem" onclick="openAddUserModal('student')"><i class="fas fa-plus"></i> Add Student</button>
-                                <div id="studentsList"></div>
-                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN PENDING REQUESTS PAGE -->
+                <div class="page hidden" id="pendingRequestsPage">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="ch-title">Account Approval Requests</h3>
+                            <button class="btn-ghost" style="padding:0.4rem 1rem; font-size:0.8rem; margin:0; width:auto" onclick="loadPendingRequests()"><i class="fas fa-sync"></i> Refresh</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="signupRequestsList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN MENTOR LIST PAGE -->
+                <div class="page hidden" id="adminMentorsPage">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="ch-title">Mentor Management</h3>
+                            <button class="btn-prim" style="margin: 0; width:auto; padding:0.6rem 1.2rem; background:linear-gradient(135deg, var(--orange), #FBBF24)" onclick="openAddUserModal('mentor')"><i class="fas fa-plus"></i> Add Mentor</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="mentorsList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADMIN USER LIST PAGE -->
+                <div class="page hidden" id="adminUsersPage">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3 class="ch-title">Student Directory</h3>
+                            <button class="btn-prim" style="margin: 0; width:auto; padding:0.6rem 1.2rem" onclick="openAddUserModal('student')"><i class="fas fa-plus"></i> Add Student</button>
+                        </div>
+                        <div class="card-body">
+                            <div id="studentsList"></div>
                         </div>
                     </div>
                 </div>
@@ -436,6 +539,32 @@
                  <div class="field"><label>Initial Password</label><div class="finput"><i class="fas fa-lock lft"></i><input type="password" id="adminUserPass" required></div></div>
                  <button type="submit" class="btn-prim">Create User Account</button>
              </form>
+        </div>
+    </div>
+    <div id="studentDetailModal" class="modal-overlay hidden">
+        <div class="modal" style="max-width:550px">
+            <button class="modal-close-btn" onclick="closeModal('studentDetailModal')"><i class="fas fa-times"></i></button>
+            <div class="sd-head" style="display:flex; align-items:center; gap:1.5rem; margin-bottom:2rem; text-align:left">
+                <div class="sd-avatar" id="sdAvatar" style="width:70px; height:70px; border-radius:20px; background:linear-gradient(135deg, var(--primary), var(--purple)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.8rem; font-weight:800">U</div>
+                <div class="sd-info">
+                    <h2 id="sdName" style="font-size:1.4rem; margin-bottom:2px">Student Name</h2>
+                    <p id="sdEmail" style="color:var(--text3); font-size:0.9rem">student@email.com</p>
+                </div>
+            </div>
+            <div class="sd-metrics-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:1rem; margin-bottom:1.5rem">
+                <div class="sd-m-card" style="background:var(--surface2); padding:1rem; border-radius:14px; text-align:left"><div class="sd-m-lbl" style="font-size:0.7rem; color:var(--text3); text-transform:uppercase; font-weight:700">GPA</div><div class="sd-m-val" id="sdGPA" style="font-size:1.2rem; font-weight:800; color:var(--dark)">0.00</div></div>
+                <div class="sd-m-card" style="background:var(--surface2); padding:1rem; border-radius:14px; text-align:left"><div class="sd-m-lbl" style="font-size:0.7rem; color:var(--text3); text-transform:uppercase; font-weight:700">Attendance</div><div class="sd-m-val" id="sdAttendance" style="font-size:1.2rem; font-weight:800; color:var(--dark)">0%</div></div>
+                <div class="sd-m-card" style="background:var(--surface2); padding:1rem; border-radius:14px; text-align:left"><div class="sd-m-lbl" style="font-size:0.7rem; color:var(--text3); text-transform:uppercase; font-weight:700">Academic Risk</div><div class="sd-m-val" id="sdAcademicRisk" style="font-size:1.2rem; font-weight:800; color:var(--dark)">Low</div></div>
+                <div class="sd-m-card" style="background:var(--surface2); padding:1rem; border-radius:14px; text-align:left"><div class="sd-m-lbl" style="font-size:0.7rem; color:var(--text3); text-transform:uppercase; font-weight:700">Stress Level</div><div class="sd-m-val" id="sdStress" style="font-size:1.2rem; font-weight:800; color:var(--dark)">Low</div></div>
+            </div>
+            <div class="sd-final-risk" id="sdFinalRiskBox" style="background:var(--green-pale); padding:1.2rem; border-radius:16px; margin-bottom:1.5rem; text-align:left; border-left:5px solid var(--green)">
+                <div class="sd-m-lbl" style="font-size:0.75rem; color:rgba(0,0,0,0.5); font-weight:700; text-transform:uppercase">Final Risk Level</div>
+                <div class="sd-m-val" id="sdFinalRisk" style="font-size:1.5rem; font-weight:800; color:var(--green)">Low Risk</div>
+            </div>
+            <div class="sd-activity" style="text-align:left; padding:0 0.5rem">
+                <p style="font-size:0.82rem; color:var(--text3)">Last Analysis: <span id="sdLastUpdated" style="color:var(--text2); font-weight:600">Never</span></p>
+            </div>
+            <button class="btn-prim" style="margin-top:2rem" onclick="closeModal('studentDetailModal')">Back to Dashboard</button>
         </div>
     </div>
 

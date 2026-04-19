@@ -334,3 +334,43 @@ h1, h2, h3, h4 { font-family: 'Sora', sans-serif; }
     .auth-brand { display: none; }
     .c4, .c3, .c2 { grid-template-columns: 1fr; }
 }
+
+/* ================= RISK MONITORING SYSTEM ================= */
+.risk-groups-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+.risk-group-sec { border-radius: 20px; padding: 1.5rem; background: var(--bg); border: 1.5px solid var(--border); }
+.rg-header { font-size: 0.9rem; font-weight: 800; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem; padding-bottom: 0.75rem; border-bottom: 2px solid rgba(0,0,0,0.04); }
+.rg-header.h { color: var(--red); }
+.rg-header.m { color: var(--orange); }
+.rg-header.l { color: var(--green); }
+
+.rg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+
+.s-card { background: #fff; border-radius: 16px; padding: 1.25rem; border: 1px solid var(--border); transition: var(--trans); border-top: 4px solid transparent; display: flex; flex-direction: column; gap: 1rem; position: relative; }
+.s-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); border-color: var(--primary-light); }
+.s-card.high { border-top-color: var(--red); }
+.s-card.medium { border-top-color: var(--orange); }
+.s-card.low { border-top-color: var(--green); }
+
+.s-card-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.s-card-name { font-size: 1rem; font-weight: 700; color: var(--dark); margin-bottom: 2px; }
+.s-card-email { font-size: 0.75rem; color: var(--text3); }
+
+.s-card-risk-badge { font-size: 0.65rem; font-weight: 800; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+.s-card-risk-badge.high { background: var(--red-pale); color: var(--red); }
+.s-card-risk-badge.medium { background: var(--orange-pale); color: var(--orange); }
+.s-card-risk-badge.low { background: var(--green-pale); color: var(--green); }
+
+.s-card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 0.8rem; border-top: 1px solid var(--surface2); margin-top: auto; }
+.s-card-time { font-size: 0.65rem; color: var(--text3); font-weight: 500; }
+.view-btn { width: 34px; height: 34px; border-radius: 10px; background: var(--primary-pale); color: var(--primary); display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; transition: var(--trans); font-size: 0.9rem; }
+.view-btn:hover { background: var(--primary); color: #fff; transform: rotate(15deg); }
+
+.modal { animation: modalPop 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes modalPop {
+    0% { transform: scale(0.9) translateY(20px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@media(max-width: 600px) {
+    .rg-list { grid-template-columns: 1fr; }
+}

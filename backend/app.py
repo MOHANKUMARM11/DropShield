@@ -207,6 +207,17 @@ def get_students():
         return error_response(str(e), 500)
 
 
+# ================= ADMIN STUDENTS RISK =================
+@app.route("/api/admin/students-risk", methods=["GET"])
+def admin_students_risk():
+    try:
+        student_list = list(students.find({}, {"password": 0}))
+        return process_students_risk(student_list)
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+
 # ================= GET SIGNUP REQUESTS =================
 @app.route("/api/admin/signup-requests", methods=["GET"])
 def get_signup_requests():
@@ -981,6 +992,73 @@ def mentor_stats():
 
     except Exception as e:
         return error_response(str(e), 500)
+
+
+# ================= MENTOR STUDENTS RISK =================
+@app.route("/api/mentor/students-risk", methods=["GET"])
+def mentor_students_risk():
+    try:
+        mentor_name = request.args.get("mentor")
+        mentor_email = request.args.get("email")
+
+        if not mentor_name and not mentor_email:
+            return error_response("Mentor name or email required", 400)
+
+        if mentor_email and not mentor_name:
+            mentor = mentors.find_one({"email": mentor_email})
+            if not mentor:
+                return error_response("Mentor not found", 404)
+            mentor_name = mentor.get("name")
+
+        student_list = list(students.find({"mentor": mentor_name}, {"password": 0}))
+        return process_students_risk(student_list)
+
+    except Exception as e:
+        return error_response(str(e), 500)
+
+
+def process_students_risk(student_list):
+    grouped = {"high": [], "medium": [], "low": []}
+
+    for s in student_list:
+        s["_id"] = str(s["_id"])
+        email = s.get("email")
+
+        # Get latest mental health data for deep details
+        latest = mental_health.find_one(
+            {"student_email": email},
+            sort=[("created_at", -1)]
+        )
+
+        if latest:
+            s["gpa"] = latest.get("gpa", s.get("gpa", 0))
+            s["attendance"] = latest.get("attendance", s.get("attendance", 0))
+            s["stress_level"] = latest.get("final_risk", "Low")
+            created_at = latest.get("created_at")
+            if isinstance(created_at, datetime):
+                s["last_updated"] = created_at.strftime("%Y-%m-%d %H:%M")
+            else:
+                s["last_updated"] = str(created_at)
+            s["risk_score"] = latest.get("risk_score", 0)
+            s["academic_risk"] = latest.get("final_risk", "Low")
+        else:
+            s["last_updated"] = "No Data"
+            s["stress_level"] = "Low"
+            s["risk_score"] = 0
+            s["academic_risk"] = "Low"
+
+        risk = s.get("final_risk", "Low") or "Low"
+
+        # Normalize risk grouping
+        normalized_risk = "low"
+        if "High" in risk:
+            normalized_risk = "high"
+        elif "Medium" in risk:
+            normalized_risk = "medium"
+
+        grouped[normalized_risk].append(s)
+
+    return jsonify(grouped), 200
 
 # ================= MENTOR RISK TREND (SAFE NUMERIC) =================
 @app.route("/api/mentor/risk-trend", methods=["GET"])

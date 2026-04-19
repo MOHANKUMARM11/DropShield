@@ -4,6 +4,7 @@ let currentRole = null;
 let currentUser = null;
 let studentAnalysisChart = null;
 let mentorTrendChart = null;
+let cachedRiskData = { mentor: null, admin: null };
 
 // ================= PREMIUM TOAST SYSTEM =================
 function showToast(title, message, type = "success") {
@@ -62,14 +63,11 @@ function showPage(id) {
         // Update Sidebar Active state
         document.querySelectorAll(".nav-item").forEach(item => {
             item.classList.remove("active");
-            const itemText = item.innerText.toLowerCase();
-            const pageId = id.toLowerCase();
-            
-            // Precise matching for dashboard and assessment pages
-            if(pageId.includes(itemText.replace(' ', '')) || 
-               (pageId === 'studentdashboard' && itemText === 'dashboard') ||
-               (pageId === 'mentordashboard' && itemText === 'mentor dashboard') ||
-               (pageId === 'admindashboard' && itemText === 'admin dashboard')) {
+            const clickAttr = item.getAttribute("onclick") || "";
+            // Match page ID with function name in onclick
+            if (clickAttr.includes(id) || 
+                (id === "adminDashboard" && clickAttr.includes("loadAdminDashboard")) ||
+                (id === "mentorDashboard" && clickAttr.includes("loadMentorDashboard"))) {
                 item.classList.add("active");
             }
         });
@@ -556,16 +554,39 @@ async function submitRorschachResponse(e) {
     }
 }
 
-// ================= ADMIN DASHBOARD =================
+// ================= ADMIN DASHBOARD (RISK MONITORING) =================
 async function loadAdminDashboard() {
     showPage("adminDashboard");
     updateDates();
     await loadAdminStats();
-    await loadMentors();
-    await loadStudents();
+    await loadAdminRiskMonitoring();
+}
+
+async function loadPendingRequests() {
+    showPage("pendingRequestsPage");
+    await loadAdminStats();
     await loadSignupRequests();
-    await refreshNotifications();
-    switchAdminTab('signupRequests', document.querySelectorAll("#adminNav .nav-item")[0]);
+}
+
+async function loadMentorListPage() {
+    showPage("adminMentorsPage");
+    await loadMentors();
+}
+
+async function loadUsersListPage() {
+    showPage("adminUsersPage");
+    await loadStudents();
+}
+
+async function loadAdminRiskMonitoring() {
+    try {
+        const res = await fetch(`${API_BASE}/admin/students-risk`);
+        const data = await res.json();
+        if (res.ok) {
+            cachedRiskData.admin = data;
+            renderRiskCards('admin', data);
+        }
+    } catch (e) { console.error("Admin Risk Fetch Error:", e); }
 }
 
 async function loadAdminStats() {
@@ -719,23 +740,152 @@ async function loadStudents() {
     });
 }
 
+async function loadMentorStats() {
+    try {
+        const res = await fetch(`${API_BASE}/mentor/stats?email=${currentUser.email}`);
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById("mentorTotalStudents").textContent = data.total_students;
+            document.getElementById("mentorHighRiskCount").textContent = data.high_risk_count;
+        }
+    } catch (e) { console.error("Mentor Stats Fetch Error:", e); }
+}
+
 // ================= MENTOR DASHBOARD =================
 async function loadMentorDashboard() {
     showPage("mentorDashboard");
     updateDates();
     try {
-        const statsRes = await fetch(`${API_BASE}/mentor/stats?email=${currentUser.email}`);
-        const statsData = await statsRes.json();
-        if (statsRes.ok) {
-            document.getElementById("mentorTotalStudents").textContent = statsData.total_students;
-            document.getElementById("mentorHighRiskCount").textContent = statsData.high_risk_count;
-        }
+        await loadMentorStats();
         await loadMentorAlerts();
         await loadMentorInsights();
         await loadMentorRequests();
         await loadMentorStudentSelect();
         await refreshNotifications();
     } catch (e) { console.error(e); }
+}
+
+async function loadMentorRiskPage() {
+    showPage("mentorRiskPage");
+    await loadMentorRiskMonitoring();
+}
+
+async function loadMentorRiskMonitoring() {
+    try {
+        const res = await fetch(`${API_BASE}/mentor/students-risk?email=${currentUser.email}`);
+        const data = await res.json();
+        if (res.ok) {
+            cachedRiskData.mentor = data;
+            renderRiskCards('mentor', data);
+        }
+    } catch (e) { console.error("Mentor Risk Fetch Error:", e); }
+}
+
+function filterRiskData(type) {
+    const search = document.getElementById(`${type}RiskSearch`).value.toLowerCase();
+    const filter = document.getElementById(`${type}RiskFilter`).value;
+    const sort = document.getElementById(`${type}RiskSort`).value;
+    const rawData = cachedRiskData[type];
+    
+    if (!rawData) return;
+
+    let filtered = { high: [], medium: [], low: [] };
+
+    // 1. Filter
+    ['high', 'medium', 'low'].forEach(riskKey => {
+        if (filter !== 'all' && filter !== riskKey) return;
+        
+        filtered[riskKey] = rawData[riskKey].filter(s => 
+            s.name.toLowerCase().includes(search) || 
+            s.email.toLowerCase().includes(search)
+        );
+    });
+
+    // 2. Sort
+    if (sort !== 'default') {
+        ['high', 'medium', 'low'].forEach(riskKey => {
+            filtered[riskKey].sort((a, b) => {
+                if (sort === 'newest') {
+                    const dateA = new Date(a.last_updated || 0);
+                    const dateB = new Date(b.last_updated || 0);
+                    return dateB - dateA;
+                }
+                if (sort === 'risk-desc') return (b.risk_score || 0) - (a.risk_score || 0);
+                if (sort === 'risk-asc') return (a.risk_score || 0) - (b.risk_score || 0);
+                return 0;
+            });
+        });
+    }
+
+    renderRiskCards(type, filtered);
+}
+
+function renderRiskCards(type, data) {
+    ['high', 'medium', 'low'].forEach(riskKey => {
+        const container = document.getElementById(`${type}${riskKey.charAt(0).toUpperCase() + riskKey.slice(1)}RiskList`);
+        if (!container) return;
+        
+        container.innerHTML = "";
+        const students = data[riskKey];
+
+        if (students.length === 0) {
+            container.innerHTML = `<p style="grid-column: 1/-1; padding: 2rem; text-align: center; color: var(--text3); font-size: 0.8rem; border: 1px dashed var(--border); border-radius: 12px;">No students found</p>`;
+            return;
+        }
+
+        students.forEach(s => {
+            const card = document.createElement("div");
+            card.className = `s-card ${riskKey}`;
+            card.innerHTML = `
+                <div class="s-card-head">
+                    <div class="s-card-info">
+                        <div class="s-card-name">${s.name}</div>
+                        <div class="s-card-email">${s.email}</div>
+                    </div>
+                    <div class="s-card-risk-badge ${riskKey}">${riskKey} Risk</div>
+                </div>
+                <div class="s-card-foot">
+                    <div class="s-card-time">Updated: ${s.last_updated}</div>
+                    <button class="view-btn" onclick='openStudentDetailModal(${JSON.stringify(s).replace(/'/g, "&apos;")})'>
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    });
+}
+
+function openStudentDetailModal(s) {
+    document.getElementById("sdAvatar").textContent = s.name.charAt(0).toUpperCase();
+    document.getElementById("sdName").textContent = s.name;
+    document.getElementById("sdEmail").textContent = s.email;
+    document.getElementById("sdGPA").textContent = s.gpa || "0.00";
+    document.getElementById("sdAttendance").textContent = (s.attendance || 0) + "%";
+    document.getElementById("sdAcademicRisk").textContent = s.academic_risk || "Low";
+    document.getElementById("sdStress").textContent = s.stress_level || "Low";
+    document.getElementById("sdFinalRisk").textContent = (s.final_risk || "Low") + " Risk";
+    document.getElementById("sdLastUpdated").textContent = s.last_updated || "Never";
+
+    const box = document.getElementById("sdFinalRiskBox");
+    const val = document.getElementById("sdFinalRisk");
+    const risk = (s.final_risk || "Low").toLowerCase();
+
+    if (risk.includes("high")) {
+        box.style.background = "var(--red-pale)";
+        box.style.borderColor = "var(--red)";
+        val.style.color = "var(--red)";
+    } else if (risk.includes("medium")) {
+        box.style.background = "var(--orange-pale)";
+        box.style.borderColor = "var(--orange)";
+        val.style.color = "var(--orange)";
+    } else {
+        box.style.background = "var(--green-pale)";
+        box.style.borderColor = "var(--green)";
+        val.style.color = "var(--green)";
+    }
+
+    document.getElementById("studentDetailModal").classList.remove("hidden");
 }
 
 async function loadMentorAlerts() {
