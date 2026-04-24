@@ -3,7 +3,7 @@
 ===============================================================================
 
 DropShield is a full-stack, AI-driven platform designed to predict and prevent 
-student dropouts using psychological analysis and academic tracking.
+student dropouts using psychological analysis and academic tracking. 
 
 -------------------------------------------------------------------------------
 1. 🚀 SYSTEM ARCHITECTURE

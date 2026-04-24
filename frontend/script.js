@@ -467,7 +467,7 @@ function startWalkTimer() {
         document.getElementById("walkTimer").textContent = `0${m}:${s < 10 ? '0' : ''}${s}`;
         if (walkTimeLeft <= 0) { clearInterval(walkTimerInterval); finishTaskSession('walkModal', 'Short Walk'); }
     }, 1000);
-}
+} 
 
 function finishTaskSession(modalId, taskName) {
     document.getElementById(modalId).classList.add("hidden");
