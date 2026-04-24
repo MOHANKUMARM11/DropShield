@@ -18,6 +18,7 @@ psych_tests = None
 wellness_logs = None
 alerts = None
 daily_updates = None
+mentor_requests = None
 gamification = None
 inkblot_tests = None
 behavioral_insights = None
@@ -25,7 +26,7 @@ behavioral_insights = None
 def init_db():
     global client, db, students, mentors, admins, mental_health, \
            psych_tests, wellness_logs, alerts, daily_updates, \
-           gamification, inkblot_tests, behavioral_insights
+           mentor_requests, gamification, inkblot_tests, behavioral_insights
 
     try:
         # Optimization for Atlas: specify appName and better timeouts
@@ -40,7 +41,7 @@ def init_db():
         
         # Test connection immediately
         client.admin.command("ping")
-        print("✓ MongoDB Database Layer Connected Successfully!")
+        print("MongoDB Database Layer Connected Successfully!")
         
         # Initialize collections
         students = db["students"]
@@ -49,6 +50,7 @@ def init_db():
         mental_health = db["mental_health"]
         alerts = db["alerts"]
         daily_updates = db["daily_updates"]
+        mentor_requests = db["mentor_requests"]
         psych_tests = db["psych_tests"]
         wellness_logs = db["wellness_logs"]
         gamification = db["gamification"]
@@ -66,9 +68,9 @@ def init_db():
             mental_health.create_index("student_email")
             mental_health.create_index("created_at")
             daily_updates.create_index("date")
-            print("✓ Database indexes verified")
+            print("Database indexes verified")
         except Exception as e:
-            print(f"⚠ Index verification skipped: {e}")
+            print(f"Index verification skipped: {e}")
 
         return True
     except Exception as e:
@@ -86,4 +88,4 @@ if os.environ.get("WERKZEUG_RUN_MAIN") == "true" or os.environ.get("FLASK_DEBUG"
 else:
     # In the reloader parent process, we can skip the full connection
     is_connected = False
-
+

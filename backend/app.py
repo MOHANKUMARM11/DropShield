@@ -2,7 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from bson.objectid import ObjectId
 from bson.errors import InvalidId
-from database import db, students, mentors, admins, mental_health, alerts, daily_updates, psych_tests, wellness_logs, gamification, inkblot_tests, behavioral_insights
+from database import db, students, mentors, admins, mental_health, alerts, daily_updates, mentor_requests, psych_tests, wellness_logs, gamification, inkblot_tests, behavioral_insights
 from pymongo import errors
 import random
 import json

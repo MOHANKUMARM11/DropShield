@@ -56,4 +56,4 @@ model.fit(X, y)
 
 joblib.dump(model, "dropout_model.pkl")
 
-print("✅ Advanced AI model trained successfully")
+print("SUCCESS: Advanced AI model trained successfully")
