@@ -114,7 +114,7 @@ graph TD
 ---
 
 ## 📄 License
-This project is for educational purposes as part of the Year 1 Semester IV project submission.
+This project is for educational purposes as part of the Year 2 Semester IV project submission.
 
 ---
 **DropShield** — *Predicting today to protect tomorrow.*
